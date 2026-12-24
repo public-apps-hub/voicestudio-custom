@@ -94,10 +94,52 @@ internal fun chooseSpeakModel(models: List<PhoneModel>,installed: Set<String>,ch
     return models.firstOrNull {it.id==choices[speakModelKey(capability)]&&(if(capability=="tts") it.supportsSpeech else it.capability==capability)} ?: matching.firstOrNull {it.id in installed&&it.fits(ramBytes)} ?: matching.firstOrNull {it.id in installed} ?: matching.firstOrNull {it.fits(ramBytes)} ?: matching.firstOrNull()
 }
 
+@Composable private fun ApiSpeakScreen(vm:StudioViewModel, text:String, onTextChange:(String)->Unit) {
+    val prefs by vm.preferences.collectAsState()
+    val context=LocalContext.current
+    val scope=rememberCoroutineScope()
+    var busy by remember {mutableStateOf(false)}
+    var audio by remember {mutableStateOf<File?>(null)}
+    var voice by rememberSaveable(prefs.apiVoice) {mutableStateOf(prefs.apiVoice)}
+    val failure=vm.failureHandler()
+    Screen(bottomBar={
+        Action(if(busy) "mobile.speak.generating" else "mobile.speak.generate",text.isNotBlank()&&!busy) {
+            busy=true
+            scope.launch {
+                try {
+                    // The key never enters Preferences: it lives in SecretVault (Keystore-backed AES/GCM).
+                    val key=com.voicestudio.mobile.data.SecretVault(context)
+                        .read(com.voicestudio.mobile.network.RemoteSpeechApi.normalize(prefs.apiBaseUrl))?.token
+                    val bytes=com.voicestudio.mobile.network.RemoteSpeechApi.synthesize(
+                        com.voicestudio.mobile.network.RemoteSpeechConfig(prefs.apiProvider,prefs.apiBaseUrl,prefs.apiModel,voice,key),
+                        text,
+                    )
+                    val file=File(context.cacheDir,"api-speak-${System.currentTimeMillis()}.wav")
+                    withContext(Dispatchers.IO) {file.writeBytes(bytes)}
+                    audio=file
+                } catch(e:CancellationException) {throw e} catch(e:Exception) {failure(e)} finally {busy=false}
+            }
+        }
+    }) {
+        ScreenTitle("mobile.api.title")
+        Field("mobile.speak.placeholder",text,onTextChange,multiline=true)
+        Group {
+            Field("mobile.api.voice",voice) {value -> voice=value;vm.preference {it.copy(apiVoice=value)}}
+            Text(tr("mobile.api.hint"),style=MaterialTheme.typography.bodySmall,color=role("textMuted"))
+        }
+        if(busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+        audio?.let {file ->
+            LocalAudioPlayer(file,vm::failureHandler)
+            Secondary("mobile.speak.share",!busy) {shareLocalFile(context,file,"audio/wav")}
+        }
+    }
+}
+
 @Composable fun SpeakScreen(vm: StudioViewModel, initialPhoneVoiceID: String? = null, initialComputerVoiceID: String? = null, initialPhonePreset: Int? = null, initialPhoneModelID: String? = null, initialText: String? = null, openGallery: (() -> Unit)? = null) {
     var text by rememberSaveable(initialText) {mutableStateOf(initialText.orEmpty())}
     com.voicestudio.mobile.features.models.TaskLocation(vm,"speak",setOf("tts","clone"),initialLocation=when {initialComputerVoiceID!=null->"computer";initialPhoneVoiceID!=null||initialPhonePreset!=null->"phone";else->null}) {location,model ->
         if(location==com.voicestudio.mobile.local.RunLocation.COMPUTER) ComputerSpeakScreen(vm,text,{text=it},initialComputerVoiceID)
+        else if(location==com.voicestudio.mobile.local.RunLocation.API) ApiSpeakScreen(vm,text,{text=it})
         else {
             val phone by vm.phone.state.collectAsState()
             val context=LocalContext.current

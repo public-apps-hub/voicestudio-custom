@@ -24,6 +24,13 @@ import com.voicestudio.mobile.data.AutomaticDiagnostics
     var editUrl by remember {mutableStateOf<String?>(null)}
     var editName by remember {mutableStateOf("")}
     var licenses by remember {mutableStateOf(false)}
+    var apiKey by remember {mutableStateOf("")}
+    var apiKeySaved by remember {mutableStateOf(false)}
+    LaunchedEffect(prefs.apiBaseUrl) {
+        apiKeySaved=runCatching {
+            com.voicestudio.mobile.data.SecretVault(context).read(prefs.apiBaseUrl.trim().trimEnd('/'))?.token?.isNotBlank()==true
+        }.getOrDefault(false)
+    }
     val notification=permissionAction(Manifest.permission.POST_NOTIFICATIONS,"mobile.settings.notifications_help",vm::failureHandler,vm::restoreFailure) {vm.preference {it.copy(notifications=true)}}
     Screen {
         ScreenTitle("mobile.tabs.settings")
@@ -31,6 +38,29 @@ import com.voicestudio.mobile.data.AutomaticDiagnostics
             SettingsLink("mobile.tabs.connect",onClick=onConnect)
             HorizontalDivider(color=role("border"))
             SettingsLink("mobile.local.models",onClick=onModels)
+        }
+
+        Heading("mobile.api.title")
+        Group {
+            Picker("mobile.api.provider",prefs.apiProvider,listOf("openai","gemini","nvidia","openrouter","elevenlabs","custom").map {it to it}) {value -> vm.preference {it.copy(apiProvider=value)}}
+            HorizontalDivider(color=role("border"))
+            Field("mobile.api.base_url",prefs.apiBaseUrl,{value -> vm.preference {it.copy(apiBaseUrl=value)}})
+            Field("mobile.api.model",prefs.apiModel,{value -> vm.preference {it.copy(apiModel=value)}})
+            Field("mobile.api.voice",prefs.apiVoice,{value -> vm.preference {it.copy(apiVoice=value)}})
+            Field("mobile.api.key",apiKey,{apiKey=it},secret=true)
+            Secondary("common.save",apiKey.isNotBlank()) {
+                runCatching {
+                    val host=com.voicestudio.mobile.network.RemoteSpeechApi.normalize(prefs.apiBaseUrl)
+                    com.voicestudio.mobile.data.SecretVault(context).write(host,com.voicestudio.mobile.data.Secret(token=apiKey.trim()))
+                    apiKey="";apiKeySaved=true
+                }
+            }
+            Text(
+                tr(if(apiKeySaved) "mobile.api.key_set" else "mobile.api.not_configured"),
+                style=MaterialTheme.typography.bodySmall,
+                color=role("textMuted"),
+            )
+            Text(tr("mobile.api.hint"),style=MaterialTheme.typography.bodySmall,color=role("textMuted"))
         }
         if(state.connected) {
             Heading("mobile.settings.connection")

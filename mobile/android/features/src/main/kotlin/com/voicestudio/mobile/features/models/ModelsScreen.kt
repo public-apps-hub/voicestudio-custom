@@ -142,13 +142,26 @@ import com.voicestudio.mobile.data.canUseThisConnection
     val selected=phone.preferredModel(choices,vm.phone.ramBytes,preferences.phoneModels[task])
     val ready=selected?.let {phone.canRun(it)}==true&&dependencies.all {cap -> phone.models.any {it.capability==cap&&phone.canRun(it)}}
     var entryLocation by rememberSaveable(initialLocation) {mutableStateOf(initialLocation)}
-    val location=routeTask(entryLocation ?: preferences.runLocations[task],ready,host.connected)
+    // A provider is only offered once Settings -> Remote API has a base URL and a model, so a phone
+    // that never configured one keeps exactly the phone/computer choice it had.
+    val apiReady=preferences.apiBaseUrl.isNotBlank()&&preferences.apiModel.isNotBlank()
+    val location=routeTask(entryLocation ?: preferences.runLocations[task],ready,host.connected,apiReady)
+    val segments=buildList {
+        add("phone" to "mobile.local.this_phone")
+        if(host.connected) add("computer" to "mobile.simple.computer")
+        if(apiReady) add("api" to "mobile.api.title")
+    }
+    fun segmentFor(target: RunLocation, id: String)=when(target) {
+        RunLocation.API -> id=="api"
+        RunLocation.COMPUTER -> id=="computer"
+        else -> id=="phone"
+    }
     Column(Modifier.fillMaxSize()) {
-        if(host.connected) Row(Modifier.fillMaxWidth().padding(horizontal=VSTheme.inset),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(VSTheme.gap)) {
+        if(segments.size>1) Row(Modifier.fillMaxWidth().padding(horizontal=VSTheme.inset),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(VSTheme.gap)) {
                 if(LocalDensity.current.fontScale<=1.5f) Text(tr("mobile.local.run_on"),style=MaterialTheme.typography.labelSmall)
                 SingleChoiceSegmentedButtonRow(Modifier.weight(1f)) {
-                    listOf("phone" to "mobile.local.this_phone","computer" to "mobile.simple.computer").forEachIndexed {index,(id,key) ->
-                        SegmentedButton(selected=(location==RunLocation.COMPUTER)==(id=="computer"),onClick={entryLocation=id;vm.preference {it.copy(runLocations=it.runLocations+(task to id))};vm.phone.cancelInference();if(task=="clone"&&(location==RunLocation.COMPUTER)!=(id=="computer")) vm.cancelClone()},shape=SegmentedButtonDefaults.itemShape(index,2)) {Text(tr(key),maxLines=1,overflow=TextOverflow.Ellipsis)}
+                    segments.forEachIndexed {index,(id,key) ->
+                        SegmentedButton(selected=segmentFor(location,id),onClick={entryLocation=id;vm.preference {it.copy(runLocations=it.runLocations+(task to id))};vm.phone.cancelInference();if(task=="clone"&&!segmentFor(location,id)&&location==RunLocation.COMPUTER) vm.cancelClone()},shape=SegmentedButtonDefaults.itemShape(index,segments.size)) {Text(tr(key),maxLines=1,overflow=TextOverflow.Ellipsis)}
                     }
                 }
         }

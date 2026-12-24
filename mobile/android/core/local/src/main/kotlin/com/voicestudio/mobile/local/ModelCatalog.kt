@@ -84,8 +84,11 @@ val ModelLicence.review: LicenceReview get() {
     }
 }
 
-enum class RunLocation { PHONE, COMPUTER, DOWNLOAD }
-fun routeTask(remembered: String?, installed: Boolean, paired: Boolean): RunLocation = when {
+enum class RunLocation { PHONE, COMPUTER, DOWNLOAD, API }
+/** `apiConfigured` is true only when a provider base URL and model are set, so a phone that never
+ *  configured one routes exactly as before. */
+fun routeTask(remembered: String?, installed: Boolean, paired: Boolean, apiConfigured: Boolean = false): RunLocation = when {
+    remembered == "api" && apiConfigured -> RunLocation.API
     remembered == "phone" -> if(installed) RunLocation.PHONE else RunLocation.DOWNLOAD
     remembered == "computer" && paired -> RunLocation.COMPUTER
     installed -> RunLocation.PHONE

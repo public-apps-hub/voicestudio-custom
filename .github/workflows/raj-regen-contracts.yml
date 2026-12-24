@@ -1,0 +1,46 @@
+# Regenerate the two contract snapshots the new API routes touch.
+#
+# `mobile/contract/openapi.json` and `tests/fixtures/api_routes.txt` are
+# generated from the app, and this sandbox cannot install the backend's
+# dependencies (torch alone blows its storage budget), so the generators run
+# here and their output is uploaded as an artifact to be committed.
+name: Regenerate API contracts
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  regen:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: '0.12.13'
+          enable-cache: false
+      - name: Install backend dependencies
+        run: uv sync
+      - name: Regenerate the route snapshot
+        env:
+          OMNIVOICE_MODEL: test
+        run: uv run --no-sync python scripts/dump_api_routes.py
+      - name: Regenerate the OpenAPI contract
+        run: uv run --no-sync python scripts/export_openapi.py
+      - name: Show what changed
+        run: |
+          git --no-pager diff --stat
+          git --no-pager diff -- tests/fixtures/api_routes.txt | head -40
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: regenerated-contracts
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            mobile/contract/openapi.json
+            tests/fixtures/api_routes.txt

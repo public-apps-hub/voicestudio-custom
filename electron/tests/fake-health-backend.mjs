@@ -264,6 +264,17 @@ export const DEFAULT_FIXTURES = {
     auto: null,
   },
   '/api/settings/asr-openai-compat': {},
+  '/api/settings/tts-remote': {
+    provider: 'custom',
+    base_url: '',
+    model: '',
+    voice: '',
+    has_key: false,
+    protocol: 'openai',
+    supports_cloning: false,
+    supports_voice_design: false,
+  },
+  '/api/settings/tts-remote/presets': { presets: [] },
   '/api/settings/changelog': {},
   '/api/settings/cuda-device': {
     value: 'auto',

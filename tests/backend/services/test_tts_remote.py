@@ -24,6 +24,9 @@ class _FakeResponse:
         self.headers = headers or {}
         self.text = content.decode("utf-8", "replace")
 
+    def json(self):
+        return json.loads(self.content.decode("utf-8"))
+
 
 class _FakeClient:
     """Stands in for ``httpx.Client``; records what the engine sent."""
@@ -191,7 +194,7 @@ def test_a_rejected_key_is_reported_without_echoing_it(monkeypatch, fake_http):
     )
     engine = tts_remote.RemoteApiTTSBackend()
     with pytest.raises(RuntimeError) as excinfo:
-        engine.generate("hello", {})
+        engine.generate("hello")
     message = str(excinfo.value)
     assert "401" in message
     assert secret not in message
@@ -202,7 +205,7 @@ def test_a_wav_response_becomes_audio(monkeypatch, fake_http):
     _configure(monkeypatch, "openai", "https://api.openai.com/v1", "gpt-4o-mini-tts", "nova", "sk-test")
     fake_http.response = _FakeResponse(200, _wav_bytes(), {"content-type": "audio/wav"})
     engine = tts_remote.RemoteApiTTSBackend()
-    audio = engine.generate("hello", {})
+    audio = engine.generate("hello")
 
     assert isinstance(audio, torch.Tensor)
     assert audio.ndim == 2 and audio.shape[0] == 1
@@ -235,7 +238,7 @@ def test_gemini_audio_is_read_from_inline_data(monkeypatch, fake_http):
     }
     fake_http.response = _FakeResponse(200, json.dumps(payload).encode(), {"content-type": "application/json"})
     engine = tts_remote.RemoteApiTTSBackend()
-    audio = engine.generate("hello", {})
+    audio = engine.generate("hello")
 
     assert isinstance(audio, torch.Tensor)
     assert audio.shape == (1, 2400)

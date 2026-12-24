@@ -50,6 +50,8 @@ tts_engines:
   - id: moss-tts-nano
     readme: MOSS-TTS-Nano
   - id: gpt-sovits
+  - id: remote-api
+    doc: docs/engines/remote-api.md
   - id: sherpa-onnx
   - id: indextts2
     readme: "**IndexTTS 2.5** ⚡"

@@ -41,11 +41,6 @@ on:
         description: "Publish desktop without phone builds; attach them later from a mobile-release run (owner decision only)"
         type: boolean
         default: false
-      desktop_platforms:
-        description: "Which desktop legs to package (all, windows, linux, macos)"
-        type: choice
-        options: [all, windows, linux, macos]
-        default: all
 
 permissions:
   contents: read
@@ -125,7 +120,6 @@ jobs:
           # for a rehearsal as for a tag.
           echo "channel=$(python3 scripts/prepare_electron_release.py --print-channel)" >> "$GITHUB_OUTPUT"
           echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
-
   omnivoice-tts:
     # The OmniVoice GGUF runtime each installer ships under resources/bin (#2780).
     needs: validate
@@ -193,15 +187,6 @@ jobs:
             flags: --mac --x64
             # No GGUF runtime: Intel Macs cannot run the local backend.
             gguf_platform: ''
-        # A fork that only needs one installer (for example Windows) drops the
-        # other legs here instead of paying for all five. `all` matches nothing,
-        # so a normal release dispatch packages every leg exactly as before.
-        exclude:
-          - runner: ${{ inputs.desktop_platforms != 'all' && inputs.desktop_platforms != 'linux' && 'ubuntu-22.04' || '' }}
-          - runner: ${{ inputs.desktop_platforms != 'all' && inputs.desktop_platforms != 'windows' && 'windows-2022' || '' }}
-          - runner: ${{ inputs.desktop_platforms != 'all' && inputs.desktop_platforms != 'windows' && 'windows-11-arm' || '' }}
-          - runner: ${{ inputs.desktop_platforms != 'all' && inputs.desktop_platforms != 'macos' && 'macos-15' || '' }}
-          - runner: ${{ inputs.desktop_platforms != 'all' && inputs.desktop_platforms != 'macos' && 'macos-15-intel' || '' }}
     defaults:
       run:
         shell: bash

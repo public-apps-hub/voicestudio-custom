@@ -4861,6 +4861,7 @@ _ENGINE_DOCS: dict[str, str] = {
     "audiocpp-drama3":      "docs/engines/audio-cpp.md",
     "cosyvoice-gguf":       "docs/engines/cosyvoice-gguf.md",
     "qwen3-tts":            "docs/engines/qwen3-tts.md",
+    "remote-api":           "docs/engines/remote-api.md",
 }
 
 

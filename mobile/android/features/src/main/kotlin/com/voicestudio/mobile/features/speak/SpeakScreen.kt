@@ -127,7 +127,7 @@ internal fun chooseSpeakModel(models: List<PhoneModel>,installed: Set<String>,ch
             Field("mobile.api.voice",voice) {value -> voice=value;vm.preference {it.copy(apiVoice=value)}}
             Text(tr("mobile.api.hint"),style=MaterialTheme.typography.bodySmall,color=role("textMuted"))
         }
-        if(busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+        if(busy) LinearProgressIndicator(modifier=Modifier.fillMaxWidth())
         audio?.let {file ->
             LocalAudioPlayer(file,vm::failureHandler)
             Secondary("mobile.speak.share",!busy) {shareLocalFile(context,file,"audio/wav")}

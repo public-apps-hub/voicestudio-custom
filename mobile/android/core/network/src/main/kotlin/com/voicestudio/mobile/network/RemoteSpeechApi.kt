@@ -137,7 +137,7 @@ object RemoteSpeechApi {
                 val detail = bytes.toString(Charsets.UTF_8).replace(key, "***").take(200)
                 throw ClientFailure(
                     if (it.code == 401 || it.code == 403) "mobile.api.error_key" else "mobile.api.error_http",
-                    mapOf("code" to it.code, "detail" to detail),
+                    mapOf("code" to it.code.toString(), "detail" to detail),
                 )
             }
             if (bytes.isEmpty()) throw ClientFailure("mobile.api.error_empty")

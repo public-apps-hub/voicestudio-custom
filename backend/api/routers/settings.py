@@ -1664,6 +1664,84 @@ def test_asr_openai_compat():
     return asr_backend.probe_openai_compat_server()
 
 
+# ── Remote TTS (a networked engine instead of a local model) ───────────────
+# Same convention as /asr-openai-compat above: provider/base_url/model/voice
+# are plain settings_store text rows, the API key is Fernet-encrypted via
+# settings_store.set_secret and never returned to the client ('' clears it,
+# omitted/None leaves it unchanged). The engine lives in services/tts_remote.py.
+
+
+class _TTSRemoteBody(BaseModel):
+    provider: str | None = None
+    base_url: str | None = None
+    model: str | None = None
+    voice: str | None = None
+    api_key: str | None = Field(None, description="'' clears it, None leaves unchanged")
+
+
+@router.get("/tts-remote")
+def get_tts_remote():
+    from services import tts_remote
+
+    return {
+        "provider": tts_remote.resolve_remote_provider(),
+        "base_url": tts_remote.resolve_remote_base_url(),
+        "model": tts_remote.resolve_remote_model(),
+        "voice": tts_remote.resolve_remote_voice(),
+        "has_key": tts_remote.remote_has_key(),
+        "protocol": tts_remote.preset_for(tts_remote.resolve_remote_provider())["protocol"],
+        "supports_cloning": False,
+        "supports_voice_design": False,
+    }
+
+
+@router.get("/tts-remote/presets")
+def get_tts_remote_presets():
+    """Provider starting points for the Settings picker (no secrets inside)."""
+    from services import tts_remote
+
+    return {"presets": tts_remote.presets_payload()}
+
+
+@router.put("/tts-remote")
+def set_tts_remote(body: _TTSRemoteBody):
+    from services import settings_store, tts_remote
+
+    if body.provider is not None:
+        provider = body.provider.strip().lower() or tts_remote.DEFAULT_PROVIDER
+        if provider not in tts_remote.PRESETS:
+            raise HTTPException(status_code=400, detail=f"Unknown provider: {body.provider}")
+        settings_store.set_text(tts_remote.TTS_REMOTE_PROVIDER_KEY, provider)
+    if body.base_url is not None:
+        try:
+            url = tts_remote.normalize_remote_base_url(body.base_url)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        settings_store.set_text(tts_remote.TTS_REMOTE_BASE_URL_KEY, url)
+    if body.model is not None:
+        settings_store.set_text(tts_remote.TTS_REMOTE_MODEL_KEY, body.model.strip())
+    if body.voice is not None:
+        settings_store.set_text(tts_remote.TTS_REMOTE_VOICE_KEY, body.voice.strip())
+    if body.api_key is not None:
+        settings_store.set_secret(tts_remote.TTS_REMOTE_SECRET_NAME, body.api_key.strip())
+    return get_tts_remote()
+
+
+@router.post("/tts-remote/test")
+def test_tts_remote():
+    """Reachability probe for the "Test connection" button.
+
+    GET {base_url}/models (or the provider's own equivalent) against the
+    PERSISTED config — the panel saves first, then tests, same contract as
+    /asr-openai-compat/test. No audio is synthesized. Always 200 with a
+    structured verdict (see services.tts_remote.probe_remote_server) so the UI
+    shows success/latency or the exact failure; the key is never logged or
+    echoed back."""
+    from services import tts_remote
+
+    return tts_remote.probe_remote_server()
+
+
 # ── Updates panel: shipped changelog + pre-migration DB backup state ────────
 # (feat/safe-updates). Both are read-only, local-first surfaces for
 # Settings → Updates: the "What's new" viewer reads the CHANGELOG.md that

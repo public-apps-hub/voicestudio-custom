@@ -22,6 +22,7 @@ import { familyIcons, modelFamilies, type ModelFamily } from './model-family';
 import { SettingsSection } from './settings-layout';
 import { VoicePreviewsSettings } from './voice-previews-settings';
 import { AsrOpenAiCompatSettings } from './asr-openai-compat-settings';
+import { TtsRemoteSettings } from './tts-remote-settings';
 import { AecSettings } from './aec-settings';
 import { SystemAudioSettings } from './system-audio-settings';
 import { CompactOverlaySettings } from './compact-overlay-settings';
@@ -159,6 +160,7 @@ export function ModelSettings({ family }: { family?: ModelFamily }) {
           <EngineFamilyList family="asr" />
           <WordReplacementsSettings />
           <AsrOpenAiCompatSettings />
+          <TtsRemoteSettings />
         </>
       );
     case 'tts':

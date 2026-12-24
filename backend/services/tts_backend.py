@@ -4687,6 +4687,9 @@ _LAZY_REGISTRY: dict[str, tuple[str, str]] = {
     "audiocpp-drama3": ("engines.audiocpp", "AudioCPPDrama3Backend"),
     # Community CosyVoice.cpp GGUF server, explicitly installed and isolated.
     "cosyvoice-gguf": ("engines.cosyvoice_gguf", "CosyVoiceGGUFBackend"),
+    # Networked engine: speech from a provider the user configures (base URL,
+    # key, model) instead of a local model. Nothing is downloaded or loaded.
+    "remote-api": ("services.tts_remote", "RemoteApiTTSBackend"),
 }
 
 
@@ -4787,6 +4790,7 @@ _INSTALL_HINTS: dict[str, str] = {
     "moss-tts-nano": "git clone OpenMOSS/MOSS-TTS-Nano && pip install -e .  (not on PyPI)",
     "indextts2":     "git clone --branch indextts-2.5 https://github.com/index-tts/index-tts.git && cd index-tts && uv venv .venv && uv pip install --python .venv/bin/python -e .  (Windows: .venv\\Scripts\\python.exe; NOT uv sync --all-extras)",
     "gpt-sovits":    "External API server — start api_v2.py on port 9880",
+    "remote-api":    "No install: enter your provider's base URL, API key and model in Settings → Remote TTS (OpenAI-compatible, Gemini or ElevenLabs).",
     "sherpa-onnx":   "pip install sherpa-onnx  (universal ONNX runtime, WASM-ready)",
     "omnivoice-mlx": "pip install mlx-audio  (Apple Silicon only), then install the mlx-community/OmniVoice-bf16 checkpoint from the Model Catalogue (the engine never downloads it while generating); override the model with OMNIVOICE_MLX_OMNIVOICE_MODEL",
     "omnivoice-gguf":"Bundled — runs the C++ omnivoice-tts binary in bin/. An installed quant pair is reused; a missing one downloads from Serveurperso/OmniVoice-GGUF (pinned revision) on first generate. Offline hosts: see docs/engines/omnivoice-gguf.md.",

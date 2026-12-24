@@ -51,6 +51,10 @@ on:
         description: "Days to keep the runtime artifacts (0 keeps the repository default)"
         type: number
         default: 0
+      platforms:
+        description: "Comma-separated platform legs to build (empty builds every leg)"
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -76,7 +80,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        platform: [linux-x86_64, linux-aarch64, windows-x86_64, darwin-arm64]
+        platform: ${{ inputs.platforms != '' && fromJSON(format('["{0}"]', inputs.platforms)) || fromJSON('["linux-x86_64","linux-aarch64","windows-x86_64","darwin-arm64"]') }}
         # The installers ship no Linux ARM64 build, so desktop calls skip it.
         exclude:
           - platform: ${{ inputs.desktop && 'linux-aarch64' || 'none' }}

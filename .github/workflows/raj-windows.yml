@@ -112,12 +112,12 @@ jobs:
           echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
 
   omnivoice-tts:
-    # Only the runtime this installer ships.
+    # The upstream runtime workflow builds every leg it ships; only the
+    # windows-x86_64 artifact is consumed below.
     uses: ./.github/workflows/build-omnivoice-tts.yml
     with:
       ref: ${{ inputs.release_tag && format('refs/tags/{0}', inputs.release_tag) || inputs.rehearsal && github.sha || github.ref }}
       desktop: true
-      platforms: windows-x86_64
       retention_days: 3
 
 

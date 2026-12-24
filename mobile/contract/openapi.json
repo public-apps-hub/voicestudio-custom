@@ -8059,6 +8059,68 @@
     "title": "_StarBody",
     "type": "object"
    },
+   "_TTSRemoteBody": {
+    "properties": {
+     "api_key": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "'' clears it, None leaves unchanged",
+      "title": "Api Key"
+     },
+     "base_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Base Url"
+     },
+     "model": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Model"
+     },
+     "provider": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Provider"
+     },
+     "voice": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Voice"
+     }
+    },
+    "title": "_TTSRemoteBody",
+    "type": "object"
+   },
    "_TakeoverBody": {
     "properties": {
      "enabled": {
@@ -11305,6 +11367,102 @@
      }
     },
     "summary": "Clear Temp Files",
+    "tags": [
+     "settings"
+    ]
+   }
+  },
+  "/api/settings/tts-remote": {
+   "get": {
+    "operationId": "get_tts_remote_api_settings_tts_remote_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Tts Remote",
+    "tags": [
+     "settings"
+    ]
+   },
+   "put": {
+    "operationId": "set_tts_remote_api_settings_tts_remote_put",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/_TTSRemoteBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Set Tts Remote",
+    "tags": [
+     "settings"
+    ]
+   }
+  },
+  "/api/settings/tts-remote/presets": {
+   "get": {
+    "description": "Provider starting points for the Settings picker (no secrets inside).",
+    "operationId": "get_tts_remote_presets_api_settings_tts_remote_presets_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Tts Remote Presets",
+    "tags": [
+     "settings"
+    ]
+   }
+  },
+  "/api/settings/tts-remote/test": {
+   "post": {
+    "description": "Reachability probe for the \"Test connection\" button.\n\nGET {base_url}/models (or the provider's own equivalent) against the\nPERSISTED config \u2014 the panel saves first, then tests, same contract as\n/asr-openai-compat/test. No audio is synthesized. Always 200 with a\nstructured verdict (see services.tts_remote.probe_remote_server) so the UI\nshows success/latency or the exact failure; the key is never logged or\nechoed back.",
+    "operationId": "test_tts_remote_api_settings_tts_remote_test_post",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Test Tts Remote",
     "tags": [
      "settings"
     ]

@@ -352,7 +352,7 @@ def probe_remote_server(
         out.update(ok=True, status="ok_no_models")
     else:
         out["status"] = "http_error"
-        out["detail"] = scrub_text((resp.text or "")[:300]) or None
+        out["detail"] = _redact_secret((resp.text or "")[:300], key) or None
     return out
 
 
@@ -384,6 +384,19 @@ def _decode_audio_bytes(payload: bytes, content_type: str):
     from services.audio_io import load_audio
 
     return load_audio(io.BytesIO(payload))
+
+
+def _redact_secret(text: str, secret: Optional[str]) -> str:
+    """Scrub a provider's error body before it reaches a caller.
+
+    ``core.scrub`` knows the shapes of tokens it has seen; a provider that
+    quotes the key it just rejected would still echo it, so the configured key
+    is removed explicitly first.
+    """
+    out = text or ""
+    if secret and len(secret) >= 6:
+        out = out.replace(secret, "***")
+    return scrub_text(out).strip()
 
 
 class RemoteApiTTSBackend(TTSBackend):
@@ -534,7 +547,7 @@ class RemoteApiTTSBackend(TTSBackend):
             ) from exc
 
         if resp.status_code >= 400:
-            detail = scrub_text((resp.text or "")[:300]).strip()
+            detail = _redact_secret((resp.text or "")[:300], resolve_remote_api_key())
             hint = {
                 401: "The provider rejected the API key.",
                 403: "The provider refused this key or model.",

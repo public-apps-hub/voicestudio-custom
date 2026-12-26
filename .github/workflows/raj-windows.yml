@@ -112,13 +112,95 @@ jobs:
           echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
 
   omnivoice-tts:
-    # The upstream runtime workflow builds every leg it ships; only the
-    # windows-x86_64 artifact is consumed below.
-    uses: ./.github/workflows/build-omnivoice-tts.yml
-    with:
-      ref: ${{ inputs.release_tag && format('refs/tags/{0}', inputs.release_tag) || inputs.rehearsal && github.sha || github.ref }}
-      desktop: true
-      retention_days: 3
+    # Inline, windows-only copy of the build job in
+    # .github/workflows/build-omnivoice-tts.yml. Calling that workflow builds
+    # every leg it ships, and its macOS leg sat in the runner queue for over an
+    # hour and was then cancelled, which failed the run and skipped packaging.
+    # Only the windows-x86_64 artifact is consumed below, so only that leg is
+    # built here. The upstream file stays exactly as it is.
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.RELEASE_REF }}
+          persist-credentials: false
+      - name: Read pinned omnivoice.cpp SHA from quant_map.json
+        id: pin
+        run: |
+          sha=$(python -c "import json; print(json.load(open('backend/engines/omnivoice_gguf/quant_map.json'))['_meta']['runtime_commit_sha'])")
+          # Validate it's a git SHA before it reaches a shell command.
+          if ! [[ "$sha" =~ ^[0-9a-fA-F]{7,40}$ ]]; then
+            echo "::error::runtime_commit_sha is not a valid git SHA: '$sha'"
+            exit 1
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - name: Vulkan SDK (Windows GPU backend)
+        id: vulkan_sdk_1
+        continue-on-error: true
+        uses: jakoch/install-vulkan-sdk-action@a1ad645e5ad5074820eecac037d488aa236da65c # v1.8.2
+        with:
+          vulkan_version: 1.4.309.0
+          cache: true
+      - name: Retry Vulkan SDK download
+        id: vulkan_sdk_2
+        if: steps.vulkan_sdk_1.outcome == 'failure'
+        continue-on-error: true
+        uses: jakoch/install-vulkan-sdk-action@a1ad645e5ad5074820eecac037d488aa236da65c # v1.8.2
+        with:
+          vulkan_version: 1.4.309.0
+          cache: true
+      - name: Final Vulkan SDK download attempt
+        id: vulkan_sdk_3
+        if: steps.vulkan_sdk_2.outcome == 'failure'
+        uses: jakoch/install-vulkan-sdk-action@a1ad645e5ad5074820eecac037d488aa236da65c # v1.8.2
+        with:
+          vulkan_version: 1.4.309.0
+          cache: true
+      - name: Build omnivoice-tts
+        env:
+          PIN_SHA: ${{ steps.pin.outputs.sha }}
+          PLATFORM: windows-x86_64
+        run: |
+          bash scripts/build-omnivoice-tts.sh \
+            --platform "$PLATFORM" \
+            --commit-sha "$PIN_SHA"
+      - name: Check the Vulkan GPU module was built
+        env:
+          PLATFORM: windows-x86_64
+        run: |
+          if ls bin/ | grep -q 'ggml-vulkan'; then
+            echo "Vulkan module: $(ls bin/ | grep 'ggml-vulkan')"
+          else
+            echo "::error::$PLATFORM built without the ggml-vulkan module"; exit 1
+          fi
+      - name: Check the resident server was built and checksummed
+        env:
+          PLATFORM: windows-x86_64
+        run: |
+          ext=".exe"
+          for name in "omnivoice-tts-$PLATFORM$ext" "tts-server-$PLATFORM$ext"; do
+            test -s "bin/$name" || { echo "::error::$PLATFORM did not build $name"; exit 1; }
+            grep -q "  $name\$" bin/checksums.sha256 || { echo "::error::checksums.sha256 does not list $name"; exit 1; }
+          done
+      - name: Upload binary artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: omnivoice-tts-windows-x86_64
+          retention-days: 3
+          if-no-files-found: error
+          path: |
+            bin/omnivoice-tts-windows-x86_64*
+            bin/tts-server-windows-x86_64*
+            bin/libggml*
+            bin/ggml*.dll
+            bin/vcruntime140*.dll
+            bin/msvcp140*.dll
+            bin/vcomp140.dll
+            bin/checksums.sha256
 
 
   package:

@@ -4015,6 +4015,23 @@
     "shortUnknown": "Tidak diketahui"
   },
   "mobile": {
+    "api": {
+      "title": "Remote API",
+      "provider": "Provider",
+      "base_url": "Base URL",
+      "model": "Model",
+      "voice": "Voice",
+      "key": "API key",
+      "key_set": "A key is saved on this phone.",
+      "not_configured": "Set a base URL and a model first. The key is optional for a local server.",
+      "hint": "Text is sent to the provider you name. This route uses the provider's own voices: no voice cloning, no voice design.",
+      "error_url": "That base URL is not valid.",
+      "error_https": "A provider outside your network needs an HTTPS address, so the key never travels in clear text.",
+      "error_key": "The provider rejected the API key.",
+      "error_http": "The provider returned an error ({{code}}). {{detail}}",
+      "error_empty": "The provider returned no audio.",
+      "error_audio": "The provider answered without audio. Check that the model is a speech model."
+    },
     "home": {
       "subtitle": "Studio suara sumber terbuka yang beroperasi sepenuhnya pada peranti anda. Klon dan reka suara, alih suara video, buat imlak dan transkripsi serta hasilkan buku audio dalam 646 bahasa.",
       "brought_by": "Disampaikan kepada anda oleh"
@@ -4627,22 +4644,7 @@
       "waiting_metered": "Ini Wi-Fi diukur…",
       "use_connection": "Muat turun pada sambungan ini",
       "waiting_network": "Menunggu sambungan…"
-    },
-    "mobile.api.title": "Remote API",
-    "mobile.api.provider": "Provider",
-    "mobile.api.base_url": "Base URL",
-    "mobile.api.model": "Model",
-    "mobile.api.voice": "Voice",
-    "mobile.api.key": "API key",
-    "mobile.api.key_set": "A key is saved on this phone.",
-    "mobile.api.not_configured": "Set a base URL and a model first. The key is optional for a local server.",
-    "mobile.api.hint": "Text is sent to the provider you name. This route uses the provider's own voices: no voice cloning, no voice design.",
-    "mobile.api.error_url": "That base URL is not valid.",
-    "mobile.api.error_https": "A provider outside your network needs an HTTPS address, so the key never travels in clear text.",
-    "mobile.api.error_key": "The provider rejected the API key.",
-    "mobile.api.error_http": "The provider returned an error ({{code}}). {{detail}}",
-    "mobile.api.error_empty": "The provider returned no audio.",
-    "mobile.api.error_audio": "The provider answered without audio. Check that the model is a speech model."
+    }
   },
   "failureCause": {
     "details": "Butiran",
